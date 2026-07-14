@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>축열조 홀디퓨저 설계 프로그램 | MARK</title>
+<style>
+/* ==========================================================================
+   축열조 홀디퓨저 설계 프로그램 - CAD 도면 스타일 UI
+   Copyright (c) 2026 MARK. All Rights Reserved.
+   본 프로그램은 무료로 사용할 수 있으나, 수정·배포 등 일체의 행위를 금지합니다.
+   기술문의 : 010-4500-7950
+   ========================================================================== */
+:root{
+  --bg:        #171c23;   /* CAD 모델공간 배경 */
+  --panel:     #1f2630;   /* 패널 */
+  --panel2:    #242c38;   /* 패널 강조 */
+  --line:      #39424f;   /* 구분선 */
+  --ink:       #e8edf3;   /* 본문 */
+  --dim:       #8b96a5;   /* 보조 텍스트 */
+  --cad-white: #e8edf3;   /* 도형선 */
+  --cad-cyan:  #55d0e0;   /* 중심선/강조 */
+  --cad-red:   #e05252;   /* 치수선 */
+  --cad-yel:   #f2c94c;   /* 하이라이트/경고 */
+  --ok:        #5ecb8a;
+  --mono: "Consolas","D2Coding","Nanum Gothic Coding",monospace;
+  --sans: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  background-image:
+    linear-gradient(rgba(85,208,224,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(85,208,224,.045) 1px,transparent 1px);
+  background-size:28px 28px;
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.55;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+
+/* ── 헤더 : 도면 표제란 스타일 ── */
+header{
+  border:1.5px solid var(--line);
+  background:var(--panel);
+  display:flex;flex-wrap:wrap;align-items:stretch;
+  margin-bottom:18px;
+}
+header .title{
+  flex:1 1 420px;padding:14px 18px;border-right:1px solid var(--line);
+}
+header h1{
+  font-family:var(--mono);
+  font-size:20px;letter-spacing:2px;color:var(--cad-cyan);
+}
+header .sub{color:var(--dim);font-size:12px;margin-top:2px}
+header .stamp{
+  display:flex;font-family:var(--mono);font-size:11px;color:var(--dim);
+}
+header .stamp div{
+  padding:10px 14px;border-left:1px solid var(--line);
+  display:flex;flex-direction:column;justify-content:center;min-width:110px;
+}
+header .stamp b{color:var(--ink);font-weight:600;font-size:12px}
+
+/* ── 레이아웃 ── */
+.grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+.card{
+  background:var(--panel);border:1.5px solid var(--line);
+}
+.card>h2{
+  font-family:var(--mono);font-size:13px;letter-spacing:1.5px;
+  color:var(--cad-yel);padding:10px 14px;border-bottom:1px solid var(--line);
+  background:var(--panel2);
+}
+.card .body{padding:14px}
+
+/* ── 입력 폼 ── */
+.field{margin-bottom:13px}
+.field label{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-size:12.5px;color:var(--dim);margin-bottom:5px;
+}
+.field label .unit{font-family:var(--mono);font-size:11px;color:var(--cad-cyan)}
+.field input,.field select{
+  width:100%;padding:9px 10px;
+  background:#12161c;border:1px solid var(--line);color:var(--ink);
+  font-family:var(--mono);font-size:15px;border-radius:0;
+}
+.field input:focus,.field select:focus{
+  outline:2px solid var(--cad-cyan);outline-offset:-1px;border-color:var(--cad-cyan);
+}
+.field input.bad{outline:2px solid var(--cad-red);border-color:var(--cad-red)}
+.hint{font-size:11px;color:var(--dim);margin-top:4px}
+.hint.err{color:var(--cad-red)}
+
+/* 형식 토글 */
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{
+  flex:1;padding:10px 0;background:#12161c;color:var(--dim);
+  border:0;font-family:var(--sans);font-size:14px;cursor:pointer;
+}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--cad-cyan);color:#0b1116;font-weight:700}
+.seg button:focus-visible{outline:2px solid var(--cad-yel);outline-offset:-2px}
+
+details.adv{border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
+details.adv summary{
+  cursor:pointer;font-size:12px;color:var(--cad-cyan);
+  font-family:var(--mono);letter-spacing:1px;list-style:none;
+}
+details.adv summary::before{content:"▸ ";}
+details.adv[open] summary::before{content:"▾ ";}
+details.adv .inner{margin-top:10px}
+
+.btn{
+  width:100%;padding:12px;margin-top:4px;cursor:pointer;
+  background:var(--cad-yel);color:#0b1116;border:0;
+  font-family:var(--sans);font-weight:800;font-size:15px;letter-spacing:1px;
+}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ── 결과부 ── */
+#resultArea{display:none}
+#emptyMsg{
+  padding:60px 20px;text-align:center;color:var(--dim);
+  font-family:var(--mono);font-size:13px;letter-spacing:1px;
+}
+#emptyMsg .big{font-size:34px;color:var(--line);display:block;margin-bottom:10px}
+
+svg text{font-family:var(--mono)}
+#drawingBox{padding:8px 8px 2px}
+#drawingBox svg{width:100%;height:auto;display:block}
+
+/* 사양표 */
+table.spec{width:100%;border-collapse:collapse;font-size:13px}
+table.spec th,table.spec td{
+  border:1px solid var(--line);padding:7px 10px;text-align:left;
+}
+table.spec th{
+  background:var(--panel2);color:var(--dim);font-weight:600;width:44%;
+  font-size:12px;
+}
+table.spec td{font-family:var(--mono);font-size:13.5px}
+table.spec td.hl{color:var(--cad-yel);font-weight:700}
+
+/* 판정 배지 */
+.badge{
+  display:inline-block;padding:1px 8px;font-size:11px;font-family:var(--mono);
+  border:1px solid;margin-left:8px;vertical-align:1px;
+}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.badge.warn{color:var(--cad-yel);border-color:var(--cad-yel)}
+.badge.err{color:var(--cad-red);border-color:var(--cad-red)}
+
+/* 경고 목록 */
+#warnList{list-style:none}
+#warnList li{
+  padding:8px 10px;margin-bottom:6px;font-size:12.5px;
+  border-left:3px solid var(--cad-yel);background:rgba(242,201,76,.07);
+}
+#warnList li.err{border-left-color:var(--cad-red);background:rgba(224,82,82,.08)}
+#warnList li.ok{border-left-color:var(--ok);background:rgba(94,203,138,.07)}
+
+/* 도면 주기 */
+pre.note{
+  background:#10141a;border:1px solid var(--line);
+  padding:12px;font-family:var(--mono);font-size:12.5px;color:var(--cad-cyan);
+  overflow-x:auto;white-space:pre;
+}
+.copyBtn{
+  margin-top:8px;padding:7px 16px;cursor:pointer;
+  background:transparent;border:1px solid var(--cad-cyan);color:var(--cad-cyan);
+  font-family:var(--mono);font-size:12px;letter-spacing:1px;
+}
+.copyBtn:hover{background:var(--cad-cyan);color:#0b1116}
+
+/* 계산 근거 */
+pre.calc{
+  background:#10141a;border:1px dashed var(--line);
+  padding:12px;font-family:var(--mono);font-size:12px;color:var(--dim);
+  overflow-x:auto;white-space:pre;line-height:1.7;
+}
+
+/* ── 푸터 : 라이센스 ── */
+footer{
+  margin-top:22px;border:1.5px solid var(--line);background:var(--panel);
+  padding:14px 18px;font-size:12px;color:var(--dim);
+  display:flex;flex-wrap:wrap;gap:6px 30px;justify-content:space-between;
+}
+footer .lic b{color:var(--cad-red)}
+footer .ct{font-family:var(--mono);color:var(--ink)}
+footer .ct span{color:var(--cad-yel)}
+
+@media (prefers-reduced-motion: no-preference){
+  #resultArea.show{animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 표제란 -->
+  <header>
+    <div class="title">
+      <h1>HOLE DIFFUSER DESIGNER</h1>
+      <div class="sub">축열조 홀디퓨저(다공관) 설계 프로그램 — 탱크 중간 설치 기준</div>
+    </div>
+    <div class="stamp">
+      <div><span>DESIGN BY</span><b>MARK</b></div>
+      <div><span>기술문의</span><b>010-4500-7950</b></div>
+      <div><span>VER</span><b>1.0</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ── 입력 패널 ── -->
+    <section class="card" aria-label="설계 조건 입력">
+      <h2>1. 설계 조건 입력</h2>
+      <div class="body">
+
+        <div class="field">
+          <label id="lbOrient">탱크 형식</label>
+          <div class="seg" role="group" aria-labelledby="lbOrient">
+            <button type="button" id="btnVert" class="on">입형 (수직)</button>
+            <button type="button" id="btnHorz">횡형 (수평)</button>
+          </div>
+          <div class="hint" id="orientHint">입형 : 디퓨저를 탱크 중간 높이에 직경 방향으로 설치</div>
+        </div>
+
+        <div class="field">
+          <label for="inD">탱크 내경 D <span class="unit">mm</span></label>
+          <input id="inD" type="number" inputmode="decimal" value="900" min="300" max="10000" step="10">
+          <div class="hint" id="hintD">300 ~ 10,000mm</div>
+        </div>
+
+        <div class="field">
+          <label for="inH" id="lbH">탱크 높이 H <span class="unit">mm</span></label>
+          <input id="inH" type="number" inputmode="decimal" value="1350" min="300" max="20000" step="10">
+          <div class="hint" id="hintH">경판 제외 동체 기준 300 ~ 20,000mm</div>
+        </div>
+
+        <div class="field">
+          <label for="inMain">주배관경 (인입 연결)</label>
+          <select id="inMain"></select>
+          <div class="hint">탱크 노즐에 연결되는 순환배관 호칭경</div>
+        </div>
+
+        <div class="field">
+          <label for="inQ">펌프 유량 Q <span class="unit">LPM</span></label>
+          <input id="inQ" type="number" inputmode="decimal" value="53.9" min="1" max="5000" step="0.1">
+          <div class="hint" id="hintQ">순환펌프 정격유량 1 ~ 5,000 LPM</div>
+        </div>
+
+        <details class="adv">
+          <summary>고급 설정 (기본값 권장)</summary>
+          <div class="inner">
+            <div class="field">
+              <label for="inDh">타공 직경 dh <span class="unit">mm</span></label>
+              <input id="inDh" type="number" value="8" min="3" max="20" step="0.5">
+            </div>
+            <div class="field">
+              <label for="inVh">목표 타공유속 Vh <span class="unit">m/s</span></label>
+              <input id="inVh" type="number" value="0.30" min="0.10" max="1.00" step="0.05">
+              <div class="hint">성층화 보호를 위해 0.30m/s 이하 권장</div>
+            </div>
+            <div class="field">
+              <label for="inRows">타공 열수</label>
+              <select id="inRows">
+                <option value="1">1열 (하부)</option>
+                <option value="2" selected>2열 (하부, 반피치 엇갈림)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inClr">셸 이격거리 <span class="unit">mm</span></label>
+              <input id="inClr" type="number" value="50" min="30" max="200" step="5">
+              <div class="hint">탱크 벽면과 디퓨저 끝단의 편측 여유 (30mm 이상)</div>
+            </div>
+            <div class="field">
+              <label for="inEnd">타공 끝단 여유 e <span class="unit">mm</span></label>
+              <input id="inEnd" type="number" value="20" min="10" max="60" step="5">
+            </div>
+          </div>
+        </details>
+
+        <button type="button" class="btn" id="btnCalc">설 계 계 산</button>
+      </div>
+    </section>
+
+    <!-- ── 결과 패널 ── -->
+    <section aria-label="설계 결과">
+
+      <div class="card" id="emptyCard">
+        <div id="emptyMsg">
+          <span class="big">⌀</span>
+          좌측에 설계 조건을 입력한 후<br>[설계 계산] 버튼을 누르세요
+        </div>
+      </div>
+
+      <div id="resultArea">
+
+        <div class="card">
+          <h2>2. 설치 개략도 (SCHEMATIC — NOT TO SCALE)</h2>
+          <div class="body" id="drawingBox"></div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>3. 설계 사양 <span id="overallBadge"></span></h2>
+          <div class="body">
+            <table class="spec" id="specTable"></table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>4. 검토 판정</h2>
+          <div class="body"><ul id="warnList"></ul></div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>5. 도면 주기 (DRAWING NOTE)</h2>
+          <div class="body">
+            <pre class="note" id="noteBox"></pre>
+            <button type="button" class="copyBtn" id="btnCopy">주기 복사</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>6. 계산 근거</h2>
+          <div class="body"><pre class="calc" id="calcBox"></pre></div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- 라이센스 / 저작권 -->
+  <footer>
+    <div class="lic">
+      Copyright © 2026 <b style="color:var(--cad-cyan)">MARK</b>. All Rights Reserved.<br>
+      본 프로그램은 <b>무료</b>로 사용할 수 있으나, 소스코드의 <b>수정·2차 가공·배포·재배포 등 일체의 행위를 금지</b>합니다.
+    </div>
+    <div class="ct">기술문의 <span>010-4500-7950</span></div>
+  </footer>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>
